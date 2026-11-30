@@ -34,7 +34,7 @@ vision/input/serial (that's the point — it's guest-OS-agnostic).
 | `qemu-system-x86_64` | everything (`up`) | vmkit can't run |
 | `python3` (stdlib only) | QMP, mouse mapping, PNG sizing | vmkit can't run |
 | `openssh` (`ssh`/`scp`) | `ssh`, `push`, `pull`, `wait ssh`/`exec` | those commands only |
-| ImageMagick (`magick`/`convert`) | `shot --grid`, `wait screen`/`watch` (fuzzy diff) | grid/stable degrade; plain `shot` still works (stdlib PPM→PNG) |
+| ImageMagick 7 (`magick`) | `shot --grid`, `wait screen`/`watch` (fuzzy diff) | grid/stable degrade; plain `shot` still works (stdlib PPM→PNG) |
 | `tesseract` + a language pack (e.g. `tesseract-data-eng`) | `find` (OCR) | `find` prints a clear "not installed" message (exit 3) |
 | `qemu-system-<arch>` + UEFI firmware (e.g. `edk2-aarch64`) | non-x86 guests via `--arch`/`--accel` (validated: aarch64/TCG) | `--arch` only |
 | a VNC client (`remote-viewer`/`vinagre`/`gvncviewer`/`wlvncc`/`vncviewer`) | `view` (human live view) | `view` prints the address to connect manually |
@@ -44,6 +44,9 @@ vision/input/serial (that's the point — it's guest-OS-agnostic).
 The OCR test (`tests.test_checks.OCR`) draws its text with the DejaVu Sans Mono font (`ttf-dejavu` /
 `fonts-dejavu-core` / `dejavu-sans-mono-fonts`); without it ImageMagick does not list `DejaVu-Sans-Mono`
 and that test is skipped with the reason.
+
+vmkit calls ImageMagick as `magick` only. An ImageMagick 6 package that installs just `convert` (Ubuntu 24.04's
+`imagemagick`) counts as missing.
 
 Arch: `pacman -S qemu-full python openssh imagemagick tesseract tesseract-data-eng virt-viewer`.
 Debian/Ubuntu: `apt install qemu-system-x86 python3 openssh-client imagemagick tesseract-ocr virt-viewer`.
@@ -175,6 +178,7 @@ One virtio GPU with several outputs, each captured and addressed on its own.
 ```sh
 V="bin/vmkit --overlay ~/vms/mybox/disk.qcow2"
 $V --gpu-heads 3 --gpu-res 1920x1080 --uefi up   # one virtio GPU "gpu0", 3 outputs; OVMF instead of SeaBIOS
+$V --gpu-modes 2560x1440,1920x1080 up           # 2 heads, each at its own mode
 $V heads                                         # "0 1920x1080", "1 640x480", ...: a head with no scanout shows QEMU's 640x480 placeholder
 $V shot --heads now                              # <dir>/now-head0.png, now-head1.png, ...   (--head N or VMKIT_HEAD for one)
 $V find --head 1 'Login'                         # OCR one head; tap-text --head N works the same
@@ -190,6 +194,9 @@ $V frames --run RUN/head1 --action '#0' --offset +100ms     # any run command ta
 - QEMU gives every output the same EDID mode (`--gpu-res`; there is no per-output size property, `outputs`
   only names them). Per-head sizes are the guest's job: the kernel's `video=Virtual-2:1920x1080` option, or the
   compositor's monitor rule.
+- `up --gpu-modes W1xH1,W2xH2,...` sets one mode per head: head 0 takes the first as `--gpu-res`, and `up`
+  sizes each later head through its control socket as `vmkit heads set N WxH` would. Without `--gpu-heads`
+  the head count is the number of modes; with it, the two must match.
 - `up --uefi` boots x86 under OVMF. The NVRAM is `<dir>/efivars.fd`, copied from the host's OVMF_VARS once, so
   boot entries survive reboots. A raw pflash cannot take part in `savevm`, so UEFI VMs are cold-boot only.
 - `record start --heads` starts one recorder per head. A QMP socket serves one client, so `up` opens
