@@ -15,6 +15,11 @@ def read_lines(path):
 
 
 LAYOUT = "0,0,1920,1080;1920,0,3440,1440;5360,0,2160,3840"
+OVMF_CODE = ("/usr/share/edk2/x64/OVMF_CODE.4m.fd", "/usr/share/edk2-ovmf/x64/OVMF_CODE.4m.fd",
+             "/usr/share/OVMF/OVMF_CODE_4M.fd", "/usr/share/OVMF/OVMF_CODE.fd", "/usr/share/edk2/ovmf/OVMF_CODE.fd")
+OVMF_VARS = ("/usr/share/edk2/x64/OVMF_VARS.4m.fd", "/usr/share/edk2-ovmf/x64/OVMF_VARS.4m.fd",
+             "/usr/share/OVMF/OVMF_VARS_4M.fd", "/usr/share/OVMF/OVMF_VARS.fd", "/usr/share/edk2/ovmf/OVMF_VARS.fd")
+HAVE_OVMF = any(map(os.path.exists, OVMF_CODE)) and any(map(os.path.exists, OVMF_VARS))
 
 
 class Rfb(unittest.TestCase):
@@ -246,9 +251,8 @@ class MultiHeadCLI(unittest.TestCase):
         self.assertEqual(argv[argv.index("-vga") + 1], "virtio")
         self.assertFalse(os.path.exists(os.path.join(self.dir, "gpu.json")))
 
+    @unittest.skipUnless(HAVE_OVMF, "no OVMF code and vars in the paths up --uefi searches")
     def test_up_uefi_uses_ovmf_pflash_and_a_vars_copy(self):
-        if not os.path.exists("/usr/share/edk2/x64/OVMF_CODE.4m.fd"):
-            self.skipTest("no OVMF on this host")
         r, argv = self.up({"VMKIT_UEFI": "1"})
         self.assertEqual(sum(1 for a in argv if a.startswith("if=pflash")), 2)
         self.assertTrue(os.path.exists(os.path.join(self.dir, "efivars.fd")))
