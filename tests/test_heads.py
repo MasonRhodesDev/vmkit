@@ -226,6 +226,15 @@ class MultiHeadCLI(unittest.TestCase):
         r = self.vmkit("--overlay", disk, "up", env={"VMKIT_GPU_MODES": "1x1,2x2", "VMKIT_GPU_HEADS": "3"})
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
 
+    def test_up_gpu_modes_refuses_a_bad_mode_before_qemu_starts(self):
+        argv = os.path.join(self.td, "argv")
+        self.fake("qemu-system-x86_64", f"touch {argv}")
+        disk = os.path.join(self.td, "disk.qcow2"); open(disk, "w").close()
+        r = self.vmkit("--overlay", disk, "up", env={"VMKIT_GPU_MODES": "1920x1080,wide"})
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("'wide'", r.stderr)
+        self.assertFalse(os.path.exists(argv))
+
     def test_heads_set_needs_a_control_socket(self):
         self.qmp(); self.gpu(3)
         r = self.vmkit("heads", "set", "1", "800x600")
