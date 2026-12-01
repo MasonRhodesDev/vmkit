@@ -1,0 +1,19 @@
+name: Package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arch:
+    uses: MasonRhodesDev/packaging-workflows/.github/workflows/arch-package.yml@3d0c5630674f086918226d0140c51b97887c799f # v1.4.0
+    with:
+      architectures: '["x86_64"]'
