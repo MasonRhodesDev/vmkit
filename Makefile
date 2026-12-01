@@ -22,7 +22,7 @@ install:
 	install -d '$(DESTDIR)$(PKGLIBDIR)/bin' '$(DESTDIR)$(PKGLIBDIR)/lib/vmkit' '$(DESTDIR)$(BINDIR)'
 	install -m 644 VERSION '$(DESTDIR)$(PKGLIBDIR)/VERSION'
 	install -m 644 $(MODULES) '$(DESTDIR)$(PKGLIBDIR)/lib/vmkit/'
-	rel="$$(realpath -m --relative-to='$(BINDIR)' '$(PKGLIBDIR)/bin')" && \
+	rel="$$(realpath -m -s --relative-to='$(BINDIR)' '$(PKGLIBDIR)/bin')" && \
 	for c in $(COMMANDS); do \
 		install -m 755 "bin/$$c" '$(DESTDIR)$(PKGLIBDIR)/bin/'"$$c" && \
 		ln -sfn "$$rel/$$c" '$(DESTDIR)$(BINDIR)/'"$$c" || exit 1; \

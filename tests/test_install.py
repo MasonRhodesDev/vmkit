@@ -41,6 +41,21 @@ class Version(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout, f"vmkit {read_version()}\n")
 
+    def test_version_after_a_command_reaches_the_command(self):
+        with tempfile.TemporaryDirectory() as td:
+            fakebin = os.path.join(td, "bin")
+            os.mkdir(fakebin)
+            ssh = os.path.join(fakebin, "ssh")
+            with open(ssh, "w") as f:
+                f.write('#!/bin/sh\nfor a; do last="$a"; done\necho "guest: $last"\n')
+            os.chmod(ssh, 0o755)
+            env = dict(os.environ, PATH=fakebin + os.pathsep + os.environ["PATH"], PYTHONDONTWRITEBYTECODE="1")
+            r = subprocess.run([os.path.join(ROOT, "bin", "vmkit"), "--dir", os.path.join(td, "d"),
+                                "ssh", "python3", "--version"], cwd=td, env=env,
+                               capture_output=True, text=True, timeout=60)
+            self.assertNotIn("vmkit ", r.stdout)
+            self.assertIn("--version", r.stdout, r.stderr)
+
     def test_pkgbuild_matches_version(self):
         with open(os.path.join(ROOT, "packaging", "PKGBUILD")) as f:
             pkgver = re.search(r"^pkgver=(\S+)$", f.read(), re.MULTILINE).group(1)
@@ -85,6 +100,19 @@ class Install(unittest.TestCase):
         cwd = os.path.join(self.td, "cwd")
         os.mkdir(cwd)
         self.assert_installed(os.path.join(moved, "bin"), cwd)
+
+    def test_destdir_symlink_ignores_host_symlinks_in_bindir(self):
+        host = os.path.join(self.td, "host")
+        os.makedirs(os.path.join(host, "real", "deep", "bin"))
+        os.symlink(os.path.join("real", "deep", "bin"), os.path.join(host, "bin"))
+        dest = os.path.join(self.td, "stage")
+        r = run(["make", "-C", ROOT, "install", f"DESTDIR={dest}", f"BINDIR={host}/bin",
+                 f"PKGLIBDIR={host}/lib/vmkit", f"PREFIX={host}"])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        link = os.path.join(dest + host, "bin", "vmkit")
+        self.assertEqual(os.readlink(link), os.path.join("..", "lib", "vmkit", "bin", "vmkit"))
+        r = run([link, "--version"], cwd=self.td)
+        self.assertEqual(r.stdout, f"vmkit {read_version()}\n", r.stderr)
 
     def test_prefix_install_and_uninstall(self):
         prefix = os.path.join(self.td, "prefix")
