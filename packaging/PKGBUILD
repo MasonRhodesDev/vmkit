@@ -1,0 +1,31 @@
+# Maintainer: Mason Rhodes <mrhodesdev@gmail.com>
+
+pkgname=vmkit
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Drive a QEMU VM as an agent: screen capture, keyboard and mouse over QMP, serial console, recording and checks"
+arch=(any)
+url="https://github.com/MasonRhodesDev/vmkit"
+license=(MIT)
+depends=(bash python qemu-base)
+optdepends=(
+    'openssh: ssh, push, pull, wait ssh/exec'
+    'imagemagick: shot --grid, wait screen, watch, check template'
+    'tesseract: find, tap-text, check ocr'
+    'tesseract-data-eng: English OCR language data'
+    'ffmpeg: record'
+    'edk2-ovmf: up --uefi'
+    'virt-viewer: view'
+)
+source=("$pkgname-$pkgver.tar.gz::https://github.com/MasonRhodesDev/vmkit/archive/v$pkgver.tar.gz")
+sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+
+check() {
+    cd "$srcdir/$pkgname-$pkgver"
+    test "$(cat VERSION)" = "$pkgver"
+}
+
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+    make install DESTDIR="$pkgdir" PREFIX=/usr
+}
