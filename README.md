@@ -85,7 +85,7 @@ make -C "vmkit-$VMKIT_VERSION" install PREFIX="$HOME/.local"
 removes it. Callers that take the program from an environment variable can skip `make install` and point
 at `vmkit-<VERSION>/bin/vmkit` in the unpacked tree.
 
-Arch: `makepkg -si` in `packaging/`, or install the release's `.pkg.tar.zst` with `pacman -U`.
+Arch: install the release's `.pkg.tar.zst` with `pacman -U`.
 
 Releasing: set the new version in `VERSION` and `pkgver` in `packaging/PKGBUILD` in one commit, then push
 the tag `v<VERSION>`. `.github/workflows/release.yml` refuses a tag that disagrees with either file, runs

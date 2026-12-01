@@ -1,5 +1,3 @@
-# Maintainer: Mason Rhodes <mrhodesdev@gmail.com>
-
 pkgname=vmkit
 pkgver=0.1.0
 pkgrel=1
@@ -7,7 +5,7 @@ pkgdesc="Drive a QEMU VM as an agent: screen capture, keyboard and mouse over QM
 arch=(any)
 url="https://github.com/MasonRhodesDev/vmkit"
 license=(MIT)
-depends=(bash python qemu-base)
+depends=(bash python qemu-base qemu-hw-display-virtio-vga)
 optdepends=(
     'openssh: ssh, push, pull, wait ssh/exec'
     'imagemagick: shot --grid, wait screen, watch, check template'

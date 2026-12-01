@@ -33,6 +33,14 @@ class Version(unittest.TestCase):
             self.assertEqual(r.stdout, f"vmkit {read_version()}\n")
             self.assertEqual(os.listdir(cwd), [])
 
+    def test_version_without_user_in_the_environment(self):
+        env = {k: v for k, v in os.environ.items() if k != "USER"}
+        with tempfile.TemporaryDirectory() as cwd:
+            r = subprocess.run([os.path.join(ROOT, "bin", "vmkit"), "--version"], cwd=cwd, env=env,
+                               capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout, f"vmkit {read_version()}\n")
+
     def test_pkgbuild_matches_version(self):
         with open(os.path.join(ROOT, "packaging", "PKGBUILD")) as f:
             pkgver = re.search(r"^pkgver=(\S+)$", f.read(), re.MULTILINE).group(1)
