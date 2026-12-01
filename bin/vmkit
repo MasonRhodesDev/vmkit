@@ -11,6 +11,8 @@
 # tesseract+langpack (find/tap-text/check ocr), ffmpeg (record), a VNC client
 # (view), curl (image pull). See README for the full dependency table.
 #
+# `vmkit --version` prints "vmkit <VERSION>" and exits.
+#
 # Config resolves from flags, then env, then defaults:
 #   --overlay PATH     VMKIT_OVERLAY     disk image to boot (required for `up`)
 #   --cidata PATH      VMKIT_CIDATA      optional seed ISO (cloud-init, etc.)
@@ -158,6 +160,7 @@ while [ $# -gt 0 ]; do
         --layout) LAYOUT="$2"; shift 2;;
         --qemu-arg) QEMU_EXTRA+=("$2"); shift 2;;
         --ionice) IONICE="$2"; shift 2;;
+        --version) echo "vmkit $(cat "$(dirname "$(readlink -f "$0")")/../VERSION")"; exit 0;;
         --) shift; args+=("$@"); break;;
         *) args+=("$1"); shift;;
     esac
