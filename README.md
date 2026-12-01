@@ -55,6 +55,42 @@ Fedora: `dnf install qemu-system-x86 python3 openssh-clients ImageMagick tessera
 Core (`up`/`shot`/`keys`/`type`/`move`/`click`/`tap`/`serial`/`qmp`) needs only
 qemu + python3; the rest degrade gracefully as noted above.
 
+## Install
+
+`VERSION` holds the version, and `vmkit --version` prints `vmkit <VERSION>`. A release is the tag
+`v<VERSION>`; its GitHub Release carries:
+
+| Asset | What it is |
+|---|---|
+| `vmkit-<VERSION>.tar.gz` | source tree under `vmkit-<VERSION>/` (`git archive` of the tag) |
+| `vmkit-<VERSION>-<pkgrel>-any.pkg.tar.zst` | Arch package, built from `packaging/PKGBUILD` |
+| `SHA256SUMS` | `sha256sum` lines for both, bare file names |
+
+Any Linux host with `make`, `install` and GNU coreutils (an Ubuntu CI runner included):
+
+```sh
+VMKIT_VERSION=0.1.0
+base="https://github.com/MasonRhodesDev/vmkit/releases/download/v$VMKIT_VERSION"
+curl -fsSLO "$base/vmkit-$VMKIT_VERSION.tar.gz"
+curl -fsSLO "$base/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS
+tar -xzf "vmkit-$VMKIT_VERSION.tar.gz"
+make -C "vmkit-$VMKIT_VERSION" install PREFIX="$HOME/.local"
+"$HOME/.local/bin/vmkit" --version
+```
+
+`make install` takes `PREFIX` (default `/usr/local`) and `DESTDIR`. It puts the program in
+`$PREFIX/lib/vmkit` and relative symlinks `vmkit`, `vmkit-check`, `vmkit-record`, `vmkit-report` in
+`$PREFIX/bin`, so a staged tree still works after it is moved. `make uninstall` with the same `PREFIX`
+removes it. Callers that take the program from an environment variable can skip `make install` and point
+at `vmkit-<VERSION>/bin/vmkit` in the unpacked tree.
+
+Arch: `makepkg -si` in `packaging/`, or install the release's `.pkg.tar.zst` with `pacman -U`.
+
+Releasing: set the new version in `VERSION` and `pkgver` in `packaging/PKGBUILD` in one commit, then push
+the tag `v<VERSION>`. `.github/workflows/release.yml` refuses a tag that disagrees with either file, runs
+the tests, builds both assets and publishes the release.
+
 ## Quickstart
 
 ```sh
