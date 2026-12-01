@@ -25,7 +25,7 @@ install:
 	rel="$$(realpath -m -s --relative-to='$(BINDIR)' '$(PKGLIBDIR)/bin')" && \
 	for c in $(COMMANDS); do \
 		install -m 755 "bin/$$c" '$(DESTDIR)$(PKGLIBDIR)/bin/'"$$c" && \
-		ln -sfn "$$rel/$$c" '$(DESTDIR)$(BINDIR)/'"$$c" || exit 1; \
+		{ [ "$$rel" = . ] || ln -sfn "$$rel/$$c" '$(DESTDIR)$(BINDIR)/'"$$c"; } || exit 1; \
 	done
 	install -Dm 644 README.md '$(DESTDIR)$(DOCDIR)/README.md'
 	install -Dm 644 LICENSE '$(DESTDIR)$(LICENSEDIR)/LICENSE'
@@ -37,5 +37,6 @@ uninstall:
 	-rmdir '$(DESTDIR)$(PKGLIBDIR)/lib/vmkit' '$(DESTDIR)$(PKGLIBDIR)/lib' '$(DESTDIR)$(PKGLIBDIR)/bin' '$(DESTDIR)$(PKGLIBDIR)' '$(DESTDIR)$(DOCDIR)' '$(DESTDIR)$(LICENSEDIR)'
 
 dist:
+	@test "$$(git show HEAD:VERSION)" = '$(VERSION)' || { echo "dist: VERSION $(VERSION) is not the committed VERSION; commit it first" >&2; exit 1; }
 	install -d '$(DISTDIR)'
 	git archive --format=tar.gz --prefix='vmkit-$(VERSION)/' -o '$(DISTDIR)/vmkit-$(VERSION).tar.gz' HEAD

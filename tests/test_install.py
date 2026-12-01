@@ -114,6 +114,24 @@ class Install(unittest.TestCase):
         r = run([link, "--version"], cwd=self.td)
         self.assertEqual(r.stdout, f"vmkit {read_version()}\n", r.stderr)
 
+    def test_bindir_equal_to_the_program_bin_dir_keeps_real_scripts(self):
+        prefix = os.path.join(self.td, "p")
+        r = run(["make", "-C", ROOT, "install", f"PREFIX={prefix}", f"BINDIR={prefix}/bin", f"PKGLIBDIR={prefix}"])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        cwd = os.path.join(self.td, "cwd")
+        os.mkdir(cwd)
+        for c in COMMANDS:
+            self.assertFalse(os.path.islink(os.path.join(prefix, "bin", c)), c)
+        r = run([os.path.join(prefix, "bin", "vmkit"), "--version"], cwd=cwd)
+        self.assertEqual(r.stdout, f"vmkit {read_version()}\n", r.stderr)
+
+    @unittest.skipUnless(IN_GIT, "needs a git checkout for git archive")
+    def test_dist_refuses_a_version_that_is_not_committed(self):
+        distdir = os.path.join(self.td, "dist")
+        r = run(["make", "-C", ROOT, "dist", "VERSION=9.9.9", f"DISTDIR={distdir}"])
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertFalse(os.path.exists(os.path.join(distdir, "vmkit-9.9.9.tar.gz")))
+
     def test_prefix_install_and_uninstall(self):
         prefix = os.path.join(self.td, "prefix")
         self.install(ROOT, "", prefix)
