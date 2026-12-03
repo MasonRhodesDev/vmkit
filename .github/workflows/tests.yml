@@ -24,3 +24,7 @@ jobs:
           for t in magick convert tesseract ffmpeg ffprobe; do printf '%s: ' "$t"; command -v "$t" || echo missing; done
       - name: Unit tests
         run: python3 -m unittest -v
+      - name: make install into a prefix, then vmkit --version
+        run: |
+          make install PREFIX="$RUNNER_TEMP/vmkit"
+          test "$("$RUNNER_TEMP/vmkit/bin/vmkit" --version)" = "vmkit $(cat VERSION)"
